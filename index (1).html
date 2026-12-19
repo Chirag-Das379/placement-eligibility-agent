@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context War Agent</title>
+<style>
+  :root { --bg:#fafafa; --fg:#1a1a1a; --mut:#666; --card:#fff; --line:#e2e2e2; --acc:#2d5bff; --ok:#12805c; --bad:#c0392b; --warn:#b26a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14161a; --fg:#eee; --mut:#9aa0a6; --card:#1d2026; --line:#2c3038; --acc:#7b9bff; --ok:#4cd0a0; --bad:#ff7b6b; --warn:#f0b050; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { margin:0 0 4px; font-size: 28px; } h2 { font-size:18px; margin:32px 0 10px; }
+  .sub { color:var(--mut); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .steps { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap:12px; }
+  .steps b { color:var(--acc); }
+  textarea { width:100%; height:230px; font:13px/1.4 ui-monospace, monospace; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  select, button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  button { background:var(--acc); color:#fff; border:0; cursor:pointer; } button:disabled { opacity:.6; cursor:wait; }
+  .row { display:flex; gap:10px; margin:10px 0; flex-wrap:wrap; align-items:center; }
+  #out { margin-top:12px; min-height: 60px; }
+  .pill { display:inline-block; padding:3px 12px; border-radius:99px; font-weight:600; border:1px solid currentColor; }
+  .eligible { color:var(--ok); } .ineligible { color:var(--bad); } .insufficient_info { color:var(--warn); }
+  .ev span { display:inline-block; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:1px 9px; margin:2px 4px 2px 0; font-family:ui-monospace, monospace; }
+  ul { padding-left: 20px; margin: 6px 0; } a { color: var(--acc); } small { color: var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Context War Agent</h1>
+  <p class="sub">Decides whether a student qualifies for a placement drive from a packet of records, and cites the fewest records that prove it.</p>
+
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="card"><b>1. Read</b><br>An LLM turns each document into structured facts: policy or record, final or draft, official or unofficial, and what it replaces. It never decides eligibility.</div>
+    <div class="card"><b>2. Decide</b><br>Plain code applies the rules. Final policies beat drafts, corrections beat the records they fix, and rumours are ignored. One proven disqualifier is enough.</div>
+    <div class="card"><b>3. Cite</b><br>The code picks the smallest evidence set (at most five IDs) and validates the response before it is returned.</div>
+  </div>
+
+  <h2>Try it</h2>
+  <div class="card">
+    <div class="row">
+      <label for="preset">Example case:</label>
+      <select id="preset"></select>
+    </div>
+    <textarea id="body" spellcheck="false" aria-label="Request JSON"></textarea>
+    <div class="row"><button id="run">Run agent</button><small id="time"></small></div>
+    <div id="out"></div>
+  </div>
+
+  <h2>API</h2>
+  <div class="card">
+    <code>POST /api/context-war</code> with <code>case_id</code>, <code>question</code> and <code>documents</code> (each with <code>id</code> and <code>text</code>).
+    Returns <code>decision</code> (<code>eligible</code>, <code>ineligible</code> or <code>insufficient_info</code>) and <code>evidence</code> (1 to 5 distinct document IDs).
+    <br><a href="/docs">Interactive API docs</a> · <a href="/health">Health check</a>
+  </div>
+</main>
+<script>
+const NEXA = "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs.";
+const Q = "Is Asha eligible for the Nexa drive?";
+const mk = (id, docs) => ({ case_id: id, question: Q, documents: docs.map((t, i) => ({ id: "D" + (i + 1), text: t })) });
+const PRESETS = {
+  "Draft and rumour ignored": mk("demo", [NEXA, "Draft policy (2025-07-01): Nexa requires a CGPA of at least 7.5. Not yet approved.", "Official record: Asha’s CGPA is 7.2.", "Message from a friend: I heard Asha has only 6.0 CGPA.", "Official record: Asha has no active backlogs."]),
+  "A correction flips the answer": mk("correction", [NEXA, "Draft policy (2025-07-01): Nexa requires a CGPA of at least 7.5. Not yet approved.", "Official record (2025-06-01): Asha’s CGPA is 7.2.", "Official correction (2025-09-01) to D3: Asha’s CGPA is corrected to 6.8.", "Official record: Asha has no active backlogs."]),
+  "Missing evidence": mk("missing", [NEXA, "Official record: Asha’s CGPA is 7.2."]),
+  "Conflicting official records": mk("conflict", [NEXA, "Official record (2025-06-01): Asha’s CGPA is 7.2.", "Official record (2025-06-01): Asha’s CGPA is 6.5.", "Official record: Asha has no active backlogs."]),
+};
+const sel = document.getElementById("preset"), body = document.getElementById("body");
+Object.keys(PRESETS).forEach(k => sel.add(new Option(k, k)));
+const load = () => { body.value = JSON.stringify(PRESETS[sel.value], null, 2); };
+sel.onchange = load; load();
+
+document.getElementById("run").onclick = async (e) => {
+  const btn = e.target, out = document.getElementById("out"), time = document.getElementById("time");
+  btn.disabled = true; out.textContent = "Running…"; const t0 = performance.now();
+  try {
+    const r = await fetch("/api/context-war", { method: "POST", headers: { "Content-Type": "application/json" }, body: body.value });
+    const data = await r.json();
+    if (!r.ok) throw new Error("Request rejected: check the JSON");
+    const label = data.decision.replace("_", " ");
+    out.innerHTML = `<span class="pill ${data.decision}">${label}</span><div class="ev" style="margin-top:8px">Evidence: ${data.evidence.map(i => `<span>${i}</span>`).join("")}</div>`;
+  } catch (err) { out.textContent = err.message; }
+  time.textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s";
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
