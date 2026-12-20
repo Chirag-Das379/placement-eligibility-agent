@@ -56,7 +56,7 @@ def _validate(result: dict, ids: list[str]) -> dict:
         dec = "insufficient_info"
     return {"decision": dec, "evidence": ev}
 
-
+@app.api_route("/health", methods=["GET", "HEAD"])
 @app.get("/health")
 def health():
     return {"ok": True}
