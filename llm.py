@@ -81,14 +81,19 @@ def extract(question: str, docs: list[dict]) -> dict:
         "GEMINI_MODELS", os.getenv("GEMINI_MODEL", "gemini-2.5-flash")).split(",") if m.strip()]
     groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
-    attempts = []  # (label, function, max seconds for this attempt)
+    gem_first = gem_rest = groq_att = None
+    gem_first, gem_rest, groq_att = [], [], []
     if os.getenv("GEMINI_API_KEY"):
-        attempts.append((f"gemini:{gem_models[0]}", lambda t: _gemini(prompt, gem_models[0], t), 13))
-    if os.getenv("GROQ_API_KEY"):
-        attempts.append((f"groq:{groq_model}", lambda t: _groq(prompt, groq_model, t), 10))
-    if os.getenv("GEMINI_API_KEY"):
+        gem_first = [(f"gemini:{gem_models[0]}", lambda t: _gemini(prompt, gem_models[0], t), 10)]
         for m in gem_models[1:] + [gem_models[0]]:   # other models, then one retry of the first
-            attempts.append((f"gemini:{m}", lambda t, m=m: _gemini(prompt, m, t), 10))
+            gem_rest.append((f"gemini:{m}", lambda t, m=m: _gemini(prompt, m, t), 8))
+    if os.getenv("GROQ_API_KEY"):
+        groq_att = [(f"groq:{groq_model}", lambda t: _groq(prompt, groq_model, t), 10)]
+    # PRIMARY=groq (default) tries Groq first; PRIMARY=gemini tries Gemini first
+    if os.getenv("PRIMARY", "groq").lower() == "groq":
+        attempts = groq_att + gem_first + gem_rest
+    else:
+        attempts = gem_first + groq_att + gem_rest
     if not attempts:
         raise RuntimeError("No API key found. Check your environment variables.")
 
