@@ -17,16 +17,19 @@ Return ONLY JSON of this shape:
    "drive": "company/drive name or null",
    "student": "student name or null",
    "date": "YYYY-MM-DD or null",
-   "supersedes": ["doc ids this document explicitly says it replaces/corrects/amends"],
+   "supersedes": ["doc ids this document explicitly says it replaces or corrects"],
+   "amends": ["policy doc ids whose clause this notice changes (only for a notice that amends part of a policy)"],
    "rules": [{"field": "...", "op": ">= | > | <= | < | == | != | in | not_in", "value": ...}],
-   "facts": [{"field": "...", "value": ...}]
+   "facts": [{"field": "...", "value": ...}],
+   "pending_fields": ["fields this document says are pending or not yet available, e.g. a result pending notice"]
   }]
 }
 Rules:
-- kind: policy = eligibility criteria for a drive. record = official student data. correction = an official fix to an earlier record. message = chat/email/hearsay/rumour. other = irrelevant.
-- status: policy -> final or draft. record/correction -> official if issued by the placement office, registrar, or department; unofficial if from a student, friend, peer, recruiter chat, or unverified source. messages are unofficial.
-- If a final policy says it replaces a draft (or vice versa by context), put the draft id in the final's "supersedes". A correction must list the record it corrects in "supersedes".
-- Canonical snake_case fields: cgpa (number), active_backlogs (integer count; "no backlogs" = 0), branch, attendance_percent, graduation_year, etc. Reuse the same field name in rules and facts so they match.
+- kind: policy = eligibility criteria for a drive. An official notice that amends a clause of a policy is also kind policy, status final: put only the changed clauses in "rules" and the amended policy id in "amends". record = official data about a student. correction = an official fix to an earlier record. message = chat, email, hearsay or rumour. other = irrelevant.
+- status: policy -> final or draft. record/correction -> official if issued by the placement office, registrar, examination or exam cell, department, or an official transcript or notice; unofficial if it comes from a student, friend, senior, peer, WhatsApp or any unverified source. Messages are unofficial.
+- If a final policy replaces a draft, or one document says it replaces another, list the replaced id in "supersedes". A correction must list the record it corrects in "supersedes".
+- If a document says a student's result or value is pending, unavailable or awaited, use kind record, status official, no facts, and put the field name in "pending_fields".
+- Canonical snake_case fields: cgpa (number), active_backlogs (integer count; "no backlogs" = 0), branch, attendance_percent, graduation_year, etc. Reuse the same field name in rules, facts and pending_fields so they match.
 - "at least X" -> >=, "more than X" -> >, "at most X" -> <=, "zero backlogs" -> active_backlogs == 0.
 - Copy ids exactly. Include every document. Output JSON only, no prose."""
 

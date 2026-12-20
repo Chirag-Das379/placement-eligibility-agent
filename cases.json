@@ -449,5 +449,279 @@
         "D2"
       ]
     }
+  },
+  {
+    "name": "T15: official sample CW-001 payload",
+    "note": "",
+    "request": {
+      "case_id": "T15",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Nexa drive policy (draft): CGPA of at least 7.5."
+        },
+        {
+          "id": "D3",
+          "text": "Official transcript, Asha: CGPA 7.2."
+        },
+        {
+          "id": "D4",
+          "text": "Message from a senior: Nexa now needs a CGPA of 8.0."
+        },
+        {
+          "id": "D5",
+          "text": "Exam cell record, Asha: no active backlogs."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "eligible",
+      "evidence": [
+        "D1",
+        "D3",
+        "D5"
+      ]
+    }
+  },
+  {
+    "name": "T16: conflicting records that agree (both pass)",
+    "note": "Either CGPA record is accepted.",
+    "request": {
+      "case_id": "T16",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official transcript, Asha: CGPA 7.2."
+        },
+        {
+          "id": "D3",
+          "text": "Registrar record, Asha: CGPA 7.4."
+        },
+        {
+          "id": "D4",
+          "text": "Exam cell record, Asha: no active backlogs."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "eligible",
+      "evidence": [
+        "D1",
+        "D2",
+        "D4"
+      ],
+      "alt": [
+        [
+          "D1",
+          "D3",
+          "D4"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "T17: conflicting records that agree (both fail)",
+    "note": "Either record is accepted.",
+    "request": {
+      "case_id": "T17",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official transcript, Asha: CGPA 6.2."
+        },
+        {
+          "id": "D3",
+          "text": "Registrar record, Asha: CGPA 6.5."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "ineligible",
+      "evidence": [
+        "D1",
+        "D2"
+      ],
+      "alt": [
+        [
+          "D1",
+          "D3"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "T18: only a draft policy exists",
+    "note": "",
+    "request": {
+      "case_id": "T18",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Nexa drive policy (draft): CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official transcript, Asha: CGPA 7.2."
+        },
+        {
+          "id": "D3",
+          "text": "Exam cell record, Asha: no active backlogs."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "insufficient_info",
+      "evidence": [
+        "D1"
+      ]
+    }
+  },
+  {
+    "name": "T19: official notice amends policy and decides the case",
+    "note": "",
+    "request": {
+      "case_id": "T19",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official notice (2025-10-01): amends D1. The Nexa CGPA requirement is now at least 6.5."
+        },
+        {
+          "id": "D3",
+          "text": "Official transcript, Asha: CGPA 6.8."
+        },
+        {
+          "id": "D4",
+          "text": "Exam cell record, Asha: no active backlogs."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "eligible",
+      "evidence": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ]
+    }
+  },
+  {
+    "name": "T20: amendment present but does not decide",
+    "note": "",
+    "request": {
+      "case_id": "T20",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official notice (2025-10-01): amends D1. The Nexa CGPA requirement is now at least 6.5."
+        },
+        {
+          "id": "D3",
+          "text": "Official transcript, Asha: CGPA 8.0."
+        },
+        {
+          "id": "D4",
+          "text": "Exam cell record, Asha: 2 active backlogs."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "ineligible",
+      "evidence": [
+        "D1",
+        "D4"
+      ]
+    }
+  },
+  {
+    "name": "T21: result pending notice shows the gap",
+    "note": "",
+    "request": {
+      "case_id": "T21",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official transcript, Asha: CGPA 7.2."
+        },
+        {
+          "id": "D3",
+          "text": "Exam cell notice: Asha's backlog result is pending."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "insufficient_info",
+      "evidence": [
+        "D1",
+        "D3"
+      ]
+    }
+  },
+  {
+    "name": "T22: conflict plus a missing fact, one reason is enough",
+    "note": "",
+    "request": {
+      "case_id": "T22",
+      "question": "Does Asha qualify for the Nexa drive?",
+      "documents": [
+        {
+          "id": "D1",
+          "text": "Final policy (2025-08-01): Nexa requires a CGPA of at least 7.0 and zero active backlogs."
+        },
+        {
+          "id": "D2",
+          "text": "Official transcript, Asha: CGPA 7.2."
+        },
+        {
+          "id": "D3",
+          "text": "Registrar record, Asha: CGPA 6.5."
+        }
+      ]
+    },
+    "expected": {
+      "decision": "insufficient_info",
+      "evidence": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "alt": [
+        [
+          "D1"
+        ]
+      ]
+    }
   }
 ]

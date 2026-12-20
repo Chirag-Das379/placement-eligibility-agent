@@ -6,6 +6,8 @@ BASE = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8000"
 URL = BASE.rstrip("/") + "/api/context-war"
 cases = json.load(open("cases.json"))
 only = sys.argv[1] if len(sys.argv) > 1 else None
+if only == "all":
+    only = None
 ok_dec = ok_ev = 0
 for c in cases:
     if only and not c["name"].startswith(only):
@@ -15,7 +17,7 @@ for c in cases:
     secs = time.time() - t0
     exp = c["expected"]
     dec_ok = r["decision"] == exp["decision"]
-    ev_ok = set(r["evidence"]) == set(exp["evidence"])
+    ev_ok = any(set(r["evidence"]) == set(e) for e in [exp["evidence"]] + exp.get("alt", []))
     ok_dec += dec_ok
     ok_ev += ev_ok
     mark = "PASS" if dec_ok and ev_ok else ("DECISION OK, evidence differs" if dec_ok else "FAIL")

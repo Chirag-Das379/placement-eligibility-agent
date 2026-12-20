@@ -56,8 +56,12 @@ def _validate(result: dict, ids: list[str]) -> dict:
         dec = "insufficient_info"
     return {"decision": dec, "evidence": ev}
 
+
+def _with_case(req, result: dict) -> dict:
+    return {"case_id": req.case_id, **result} if req.case_id is not None else result
+
+
 @app.api_route("/health", methods=["GET", "HEAD"])
-@app.get("/health")
 def health():
     return {"ok": True}
 
@@ -76,7 +80,7 @@ def context_war(req: CaseRequest):
     ids = [d["id"] for d in docs]
     key = hashlib.sha256(json.dumps([req.question, docs], sort_keys=True).encode()).hexdigest()
     if key in _CACHE:
-        return JSONResponse(_CACHE[key])
+        return JSONResponse(_with_case(req, _CACHE[key]))
     try:
         extraction = extract(req.question, docs)
         result = _validate(decide(extraction, ids), ids)
@@ -84,4 +88,4 @@ def context_war(req: CaseRequest):
     except Exception as e:  # noqa: BLE001
         print("ERROR:", e)
         result = _validate({"decision": "insufficient_info", "evidence": ids[:1]}, ids)
-    return JSONResponse(result)
+    return JSONResponse(_with_case(req, result))
